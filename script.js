@@ -343,7 +343,7 @@ async function listPeople(communityId) {
 
     // Campos de dados com botões de editar (para os novos campos)
     const fields = [
-      { label: "Nome", value: personData.name, fieldName: "name" },
+      //{ label: "Nome", value: personData.name, fieldName: "name" },
       { label: "RG", value: personData.rg, fieldName: "rg" },
       { label: "CPF", value: personData.cpf, fieldName: "cpf" },
       { label: "Data de Nascimento", value: personData.birthDate, fieldName: "birthDate" },
@@ -352,6 +352,18 @@ async function listPeople(communityId) {
       { label: "NIS", value: personData.nis, fieldName: "nis" },
       { label: "Profissão", value: personData.profession || "N/A", fieldName: "profession" },
     ];
+
+    console.log({
+      name: personData.name,
+      rg: personData.rg,
+      cpf: personData.cpf,
+      birthDate: personData.birthDate,
+      age: personData.age,
+      gender: personData.gender,
+      nis: personData.nis,
+      profession: personData.profession || "N/A"
+    });
+    
     
 
     fields.forEach(field => {
