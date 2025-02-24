@@ -18,15 +18,15 @@ const db = getFirestore(app);
 
 async function listCommunities() {
   const querySnapshot = await getDocs(collection(db, "communities"));
-  console.log("Comunitites: ", querySnapshot.docs); // Adicione esta linha para ver se os dados estão sendo carregados
+  console.log("Communities: ", querySnapshot.docs); // Debugging
+  
   const communityList = document.getElementById("communityList");
   communityList.innerHTML = ""; // Limpa a lista antes de adicionar novas comunidades
 
   querySnapshot.forEach(async (doc) => {
-    console.log("Comunitie:", doc.data()); // Verifique os dados de cada comunidade
+    console.log("Community:", doc.data()); // Debugging
     const communityId = doc.id;
     const communityName = doc.data().name;
-    const communityStatus = doc.data().status || "não atendida";
 
     const peopleCount = await getPeopleCountInCommunity(communityId);
 
@@ -72,41 +72,8 @@ async function listCommunities() {
       deleteCommunity(communityId);
     });
 
-    const checkboxContainer = document.createElement("div");
-    checkboxContainer.classList.add("d-flex", "align-items-center");
-    checkboxContainer.style.paddingLeft = "10px";
-
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.classList.add("form-check-input");
-    checkbox.id = `checkbox-${communityId}`;
-    checkbox.style.width = "25px";
-    checkbox.style.height = "25px";
-
-    checkbox.checked = communityStatus === "atendida";
-
-    const label = document.createElement("label");
-    label.setAttribute("for", `checkbox-${communityId}`);
-    label.classList.add("ms-2");
-
-    checkboxContainer.appendChild(checkbox);
-    checkboxContainer.appendChild(label);
-
-    const statusText = document.createElement("span");
-    statusText.classList.add("ms-2", "community-status");
-    statusText.textContent = communityStatus === "atendida" ? "Atendida" : "Não atendida";
-    statusText.style.color = communityStatus === "atendida" ? "green" : "red";
-
-    checkbox.addEventListener("change", async (e) => {
-      e.stopPropagation();
-      const newStatus = checkbox.checked ? "atendida" : "não atendida";
-      await updateDoc(doc.ref, { status: newStatus });
-      statusText.textContent = newStatus === "atendida" ? "Atendida" : "Não atendida";
-      statusText.style.color = newStatus === "atendida" ? "green" : "red";
-    });
-
     listItem.addEventListener("click", (e) => {
-      if (e.target.tagName !== "INPUT") {
+      if (e.target.tagName !== "BUTTON" && e.target.tagName !== "IMG") {
         onCommunityClick(communityId, communityName);
       }
     });
@@ -115,12 +82,11 @@ async function listCommunities() {
     listItem.appendChild(communityBadge);
     listItem.appendChild(editButton);
     listItem.appendChild(deleteButton);
-    listItem.appendChild(checkboxContainer);
-    listItem.appendChild(statusText);
 
     communityList.appendChild(listItem);
   });
 }
+
 
 // Função para editar a comunidade
 function editCommunity(communityId, communityName) {
