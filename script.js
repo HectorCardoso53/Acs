@@ -1,450 +1,359 @@
-// Inicialização do Firebase
-import { initializeApp } from "https://www.gstatic.com/firebasejs/9.21.0/firebase-app.js";
-import { getFirestore, collection, doc, deleteDoc, updateDoc, getDoc, addDoc, getDocs, query,where } from "https://www.gstatic.com/firebasejs/9.21.0/firebase-firestore.js";
+// ----------------------------
+// IMPORT FIREBASE
+// ----------------------------
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import {
+    getFirestore, collection, addDoc, getDocs,
+    doc, deleteDoc, updateDoc
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-// Configuração do Firebase
+// ----------------------------
+// CONFIG
+// ----------------------------
 const firebaseConfig = {
-  apiKey: "AIzaSyAlQrh5lmZg0lbK6pB91kpuR35QOFeq3FE",
-  authDomain: "acrqat.firebaseapp.com",
-  projectId: "acrqat",
-  storageBucket: "acrqat.firebasestorage.app",
-  messagingSenderId: "727950527445",
-  appId: "1:727950527445:web:bc8f87e3688f89f7af0b5c",
-  measurementId: "G-K4T81M6ZHR"
+    apiKey: "AIzaSyAd5MyFrG2uEm1_-AGNJ_tnEEdOhn7ugq4",
+    authDomain: "agente-de-saude-7034f.firebaseapp.com",
+    projectId: "agente-de-saude-7034f",
+    storageBucket: "agente-de-saude-7034f.firebasestorage.app",
+    messagingSenderId: "272855176072",
+    appId: "1:272855176072:web:7df6410f5d78fcd385a03d"
 };
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-async function listCommunities() {
-  const querySnapshot = await getDocs(collection(db, "communities"));
-  console.log("Communities: ", querySnapshot.docs); // Debugging
-  
-  const communityList = document.getElementById("communityList");
-  communityList.innerHTML = ""; // Limpa a lista antes de adicionar novas comunidades
-
-  querySnapshot.forEach(async (doc) => {
-    console.log("Community:", doc.data()); // Debugging
-    const communityId = doc.id;
-    const communityName = doc.data().name;
-
-    const peopleCount = await getPeopleCountInCommunity(communityId);
-
-    const listItem = document.createElement("li");
-    listItem.classList.add("list-group-item", "d-flex", "justify-content-between", "align-items-center");
-
-    const communityText = document.createElement("span");
-    communityText.classList.add("text-capitalize");
-    communityText.textContent = communityName;
-
-    const communityBadge = document.createElement("span");
-    communityBadge.classList.add("badge", "bg-orange");
-    communityBadge.textContent = peopleCount;
-    communityBadge.classList.add("badge-pill", "badge-primary");
-
-    const editButton = document.createElement("button");
-    editButton.classList.add("btn", "btn-edit", "ms-2");
-
-    const editIcon = document.createElement("img");
-    editIcon.src = "editar.png";
-    editIcon.alt = "Editar";
-    editIcon.style.width = "25px";
-    editIcon.style.height = "25px";
-    editButton.appendChild(editIcon);
-
-    editButton.addEventListener("click", (e) => {
-      e.stopPropagation();
-      editCommunity(communityId, communityName);
-    });
-
-    const deleteButton = document.createElement("button");
-    deleteButton.classList.add("btn", "btn-delete", "ms-2");
-
-    const deleteIcon = document.createElement("img");
-    deleteIcon.src = "excluir.png";
-    deleteIcon.alt = "Excluir";
-    deleteIcon.style.width = "25px";
-    deleteIcon.style.height = "25px";
-    deleteButton.appendChild(deleteIcon);
-
-    deleteButton.addEventListener("click", (e) => {
-      e.stopPropagation();
-      deleteCommunity(communityId);
-    });
-
-    listItem.addEventListener("click", (e) => {
-      if (e.target.tagName !== "BUTTON" && e.target.tagName !== "IMG") {
-        onCommunityClick(communityId, communityName);
-      }
-    });
-
-    listItem.appendChild(communityText);
-    listItem.appendChild(communityBadge);
-    listItem.appendChild(editButton);
-    listItem.appendChild(deleteButton);
-
-    communityList.appendChild(listItem);
-  });
-}
-
-
-// Função para editar a comunidade
-function editCommunity(communityId, communityName) {
-  const newCommunityName = prompt("Digite o novo nome da comunidade:", communityName);
-  if (newCommunityName) {
-    const communityRef = doc(db,"communities", communityId);
-    updateDoc(communityRef, { name: newCommunityName })
-      .then(() => {
-        console.log("Comunidade atualizada!");
-        listCommunities(); // Atualiza a lista de comunidades
-      })
-      .catch((e) => {
-        console.error("Erro ao atualizar comunidade: ", e);
-      });
-  }
-}
-
-// Função para excluir a comunidade
-function deleteCommunity(communityId) {
-  if (confirm("Tem certeza que deseja excluir esta comunidade?")) {
-    const communityRef = doc(db,"communities", communityId);
-    deleteDoc(communityRef)
-      .then(() => {
-        console.log("Comunidade excluída!");
-        listCommunities(); // Atualiza a lista de comunidades
-      })
-      .catch((e) => {
-        console.error("Erro ao excluir comunidade: ", e);
-      });
-  }
-}
-
-// Função para contar o número de pessoas em uma comunidade
-async function getPeopleCountInCommunity(communityId) {
-  const peopleSnapshot = await getDocs(collection(db,"communities", communityId, "people"));
-  return peopleSnapshot.size; // Retorna o número de documentos na subcoleção "people"
-}
-
-// Chama a função listCommunities quando a página for carregada
-window.onload = function() {
-  listCommunities(); // Carrega a lista de comunidades
-};
+// ----------------------------
+// ELEMENTOS DO HTML
+// ----------------------------
+const communityList = document.getElementById("communityList");
+const familyList = document.getElementById("familyList");
+const peopleList = document.getElementById("peopleList");
 
 const btnAddCommunity = document.getElementById("btnAddCommunity");
+const btnAddFamily = document.getElementById("btnAddFamily");
+const btnAddPerson = document.getElementById("btnAddPerson");
 
-btnAddCommunity.addEventListener("click", addCommunity);
+const selectedStreet = document.getElementById("selectedStreet");
+const selectedFamilyName = document.getElementById("selectedFamilyName");
 
+const sectionCommunities = document.getElementById("communities");
+const sectionFamilies = document.getElementById("families");
+const sectionPeople = document.getElementById("people");
 
-// Função para adicionar uma nova comunidade
-async function addCommunity() {
-  const communityName = prompt("Digite o nome da nova comunidade:");
+let currentStreetId = null;
+let currentStreetName = null;
+let currentResponsavelId = null;
 
-  // Verifica se o nome da comunidade foi preenchido
-  if (!communityName) {
-    alert("O nome da comunidade é obrigatório.");
-    return;
-  }
+// ----------------------------
+// 1) CARREGAR TODAS AS RUAS
+// ----------------------------
+async function carregarRuas() {
+    communityList.innerHTML = "";
 
-  // Verifica se a comunidade já existe
-  const communitiesRef = collection(db,"communities");
-  const q = query(communitiesRef, where("name", "==", communityName));
-  const querySnapshot = await getDocs(q);
+    const snap = await getDocs(collection(db, "areas"));
 
-  if (!querySnapshot.empty) {
-    alert("Essa comunidade já está registrada na região.");
-    return;
-  }
+    snap.forEach(docItem => {
+        const ruaId = docItem.id;
+        const nomeRua = docItem.data().rua;
 
-  try {
-    // Adiciona a comunidade se passar nas validações
-    await addDoc(communitiesRef, {
-      name: communityName,
+        const li = document.createElement("li");
+        li.classList.add("list-group-item", "d-flex", "justify-content-between", "align-items-center");
+        li.style.cursor = "pointer";
+
+        li.innerHTML = `
+            <span>${nomeRua}</span>
+            <div>
+                <button class="btn btn-warning btn-sm me-2 btn-editar-rua">
+                    <i class="bi bi-pencil"></i>
+                </button>
+                <button class="btn btn-danger btn-sm btn-excluir-rua">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+        `;
+
+        // 🟡 Botão Editar Rua
+        li.querySelector(".btn-editar-rua").addEventListener("click", (e) => {
+            e.stopPropagation();
+            editarRua(ruaId, nomeRua);
+        });
+
+        // 🔴 Botão Excluir Rua
+        li.querySelector(".btn-excluir-rua").addEventListener("click", (e) => {
+            e.stopPropagation();
+            excluirRua(ruaId);
+        });
+
+        // 👉 Clicar na rua abre responsáveis
+        li.addEventListener("click", () => {
+            currentStreetId = ruaId;
+            currentStreetName = nomeRua;
+            selectedStreet.textContent = nomeRua;
+            abrirResponsaveis();
+            carregarResponsaveis();
+        });
+
+        communityList.appendChild(li);
     });
-    console.log("Comunidade adicionada!");
-    listCommunities(); // Atualiza a lista de comunidades
-  } catch (e) {
-    console.error("Erro ao adicionar comunidade: ", e);
-  }
+}
+carregarRuas();
+
+// ----------------------------
+// EDITAR RUA
+// ----------------------------
+async function editarRua(id, nomeAtual) {
+    const novoNome = prompt("Digite o novo nome da rua:", nomeAtual);
+    if (!novoNome || novoNome === nomeAtual) return;
+
+    await updateDoc(doc(db, "areas", id), { rua: novoNome });
+
+    carregarRuas();
 }
 
-async function addPerson(communityId) {
-  const personName = prompt("Digite o nome da pessoa:");
-  
-  if (!personName) {
-    alert("O nome é obrigatório! Por favor, preencha o nome para continuar.");
-    return; // Se o nome estiver vazio, interrompe a função
-  }
+// ----------------------------
+// 2) ADICIONAR RUA
+// ----------------------------
+btnAddCommunity.addEventListener("click", async () => {
+    const nome = prompt("Digite o nome da rua:");
+    if (!nome) return;
 
-  let personRG = prompt("Digite o RG da pessoa:");
-  let personCPF = prompt("Digite o CPF da pessoa:");
-  
-  if (!personRG || !personCPF) {
-    alert("O RG e CPF são obrigatórios! Por favor, preencha ambos para continuar.");
-    return; // Se o RG ou CPF estiverem vazios, interrompe a função
-  }
+    await addDoc(collection(db, "areas"), { rua: nome });
 
-  // Solicita os outros campos
-  const birthDate = prompt("Digite a data de nascimento (dd/mm/aaaa):");
-  const age = prompt("Digite a idade:");
-  const gender = prompt("Digite o sexo (M/F):");
-  const nis = prompt("Digite o número do NIS:");
-  const profession = prompt("Digite a profissão (se houver):");
-
-  try {
-    // Adiciona a pessoa ao banco de dados
-    await addDoc(collection(db, "communities", communityId, "people"), {
-      name: personName,
-      rg: personRG,
-      cpf: personCPF,
-      birthDate: birthDate,
-      age: age,
-      gender: gender,
-      nis: nis,
-      profession: profession
-    });
-    console.log("Pessoa adicionada!");
-    listPeople(communityId); // Atualiza a lista de pessoas
-  } catch (e) {
-    console.error("Erro ao adicionar pessoa: ", e);
-  }
-}
-
-async function deletePerson(personId, communityId, personName) {
-  const confirmDelete = confirm(`Tem certeza que deseja excluir "${personName}"?`);
-
-  if (!confirmDelete) return;
-
-  try {
-    // Garantindo que os IDs existem
-    if (!personId || !communityId) {
-      console.error("Erro: IDs inválidos", { personId, communityId });
-      alert("Erro: Não foi possível excluir. IDs inválidos.");
-      return;
-    }
-
-    // Criando a referência do documento no Firestore
-    const personRef = doc(db, "communities", communityId, "people", personId);
-
-    // Excluindo do Firestore
-    await deleteDoc(personRef);
-
-    alert("Pessoa excluída com sucesso!");
-    listPeople(communityId); // Atualiza a lista de pessoas
-  } catch (error) {
-    console.error("Erro ao excluir pessoa:", error);
-    alert("Erro ao excluir. Verifique sua conexão ou permissões no Firestore.");
-  }
-}
-
-
-
-// Modificando a função listPeople para adicionar botões de edição para os novos campos
-async function listPeople(communityId) {
-  const querySnapshot = await getDocs(collection(db, "communities", communityId, "people"));
-  const peopleList = document.getElementById("peopleList");
-  peopleList.innerHTML = ""; // Limpa a lista de pessoas
-
-  // Converte os documentos para um array e ordena pelo nome
-  const peopleArray = querySnapshot.docs.map((doc) => ({
-    id: doc.id,
-    ...doc.data()
-  })).sort((a, b) => a.name.localeCompare(b.name)); // Ordena os nomes em ordem alfabética
-
-  // Itera sobre a lista ordenada para exibir os dados com numeração
-  peopleArray.forEach((personData, index) => {
-    const personId = personData.id;
-
-    // Cria a linha da tabela para cada pessoa
-    const row = document.createElement("tr");
-
-    // Número da pessoa (começa em 1)
-    const numberCell = document.createElement("td");
-    numberCell.textContent = index + 1; // Index começa em 0, por isso somamos 1
-    row.appendChild(numberCell);
-
-    // Nome da pessoa
-    const nameCell = document.createElement("td");
-    const nameContainer = document.createElement("div");
-    nameContainer.classList.add("d-flex", "justify-content-between", "align-items-center", "w-100");
-
-    const nameText = document.createElement("span");
-    nameText.textContent = personData.name;
-    nameContainer.appendChild(nameText);
-
-    const nameActions = document.createElement("div");
-    nameActions.classList.add("d-flex", "justify-content-end", "align-items-center");
-
-    const editNameButton = document.createElement("button");
-    editNameButton.classList.add("btn", "btn-edit", "ms-2");
-    const editNameIcon = document.createElement("img");
-    editNameIcon.src = "editar.png";
-    editNameIcon.alt = "Editar Nome";
-    editNameIcon.style.width = "20px";
-    editNameIcon.style.height = "20px";
-    editNameButton.appendChild(editNameIcon);
-    editNameButton.addEventListener("click", (e) => {
-      e.stopPropagation();
-      editPersonName(personId, communityId, personData.name);
-    });
-
-    const deleteNameButton = document.createElement("button");
-    deleteNameButton.classList.add("btn", "btn-delete", "ms-2");
-    const deleteNameIcon = document.createElement("img");
-    deleteNameIcon.src = "excluir.png";
-    deleteNameIcon.alt = "Excluir Nome";
-    deleteNameIcon.style.width = "20px";
-    deleteNameIcon.style.height = "20px";
-    deleteNameButton.appendChild(deleteNameIcon);
-    deleteNameButton.addEventListener("click", (e) => {
-      e.stopPropagation();
-      deletePerson(personId, communityId, personData.name);
-    });
-
-    nameActions.appendChild(editNameButton);
-    nameActions.appendChild(deleteNameButton);
-
-    nameContainer.appendChild(nameActions);
-    nameCell.appendChild(nameContainer);
-    row.appendChild(nameCell);
-
-    // Campos de dados com botões de editar (para os novos campos)
-    const fields = [
-      //{ label: "Nome", value: personData.name, fieldName: "name" },
-      { label: "RG", value: personData.rg, fieldName: "rg" },
-      { label: "CPF", value: personData.cpf, fieldName: "cpf" },
-      { label: "Data de Nascimento", value: personData.birthDate, fieldName: "birthDate" },
-      { label: "Idade", value: personData.age, fieldName: "age" },
-      { label: "Sexo", value: personData.gender, fieldName: "gender" },
-      { label: "NIS", value: personData.nis, fieldName: "nis" },
-      { label: "Profissão", value: personData.profession || "N/A", fieldName: "profession" },
-    ];
-
-    console.log({
-      name: personData.name,
-      rg: personData.rg,
-      cpf: personData.cpf,
-      birthDate: personData.birthDate,
-      age: personData.age,
-      gender: personData.gender,
-      nis: personData.nis,
-      profession: personData.profession || "N/A"
-    });
-    
-    
-
-    fields.forEach(field => {
-      const cell = document.createElement("td");
-    
-      const fieldContainer = document.createElement("div");
-      fieldContainer.classList.add("d-flex", "justify-content-between", "align-items-center", "w-100");
-    
-      const fieldText = document.createElement("span");
-      fieldText.textContent = field.value;
-      fieldContainer.appendChild(fieldText);
-    
-      const fieldActions = document.createElement("div");
-      fieldActions.classList.add("d-flex", "justify-content-end", "align-items-center");
-    
-      // Botão de editar
-      const editButton = document.createElement("button");
-      editButton.classList.add("btn", "btn-edit", "ms-2");
-      const editIcon = document.createElement("img");
-      editIcon.src = "editar.png";
-      editIcon.alt = `Editar ${field.label}`;
-      editIcon.style.width = "20px";
-      editIcon.style.height = "20px";
-      editButton.appendChild(editIcon);
-      editButton.addEventListener("click", (e) => {
-        e.stopPropagation();
-        editField(personId, communityId, field.fieldName, field.value);
-      });
-    
-      fieldActions.appendChild(editButton);
-      fieldContainer.appendChild(fieldActions);
-      cell.appendChild(fieldContainer);
-      row.appendChild(cell);
-    });
-    
-    // Adiciona a linha à tabela
-    peopleList.appendChild(row);
-  });
-}
-
-
-// Função para editar o nome
-function editPersonName(personId, communityId,currentName) {
-  const newName = prompt("Digite o novo nome da pessoa:", currentName);
-  if (newName && newName !== currentName) {
-    const personRef = doc(db,"communities", communityId, "people", personId);
-    updateDoc(personRef, { name: newName })
-      .then(() => {
-        console.log("Nome atualizado!");
-        listPeople(communityId); // Atualiza a lista de pessoas
-      })
-      .catch((e) => {
-        console.error("Erro ao atualizar nome: ", e);
-      });
-  }
-}
-
-// Função para quando uma comunidade for clicada
-async function onCommunityClick(communityId, communityName) {
-  document.getElementById("communities").style.display = "none";
-  document.getElementById("people").style.display = "block";
-
-  // Atualiza o nome da comunidade na interface
-  document.getElementById("selectedCommunity").textContent = communityName;
-
-  await listPeople(communityId); // Aguarda a lista de pessoas ser carregada
-
-  document.getElementById("btnAddPerson").addEventListener("click", () => {
-    addPerson(communityId); // Passa o regionId
-  });
-
-  // Função para filtrar pelo nome da pesssoa
-document.getElementById("searchInput").addEventListener("input", function () {
-  let filter = this.value.toLowerCase();
-  let rows = document.querySelectorAll("#peopleList tr");
-
-  rows.forEach(row => {
-    let nameCell = row.querySelector("td:nth-child(2)"); // Segunda coluna (Nome)
-    if (nameCell) {
-      let name = nameCell.textContent.toLowerCase();
-      row.style.display = name.includes(filter) ? "" : "none"; // Mostra ou oculta a linha
-    }
-  });
+    carregarRuas();
 });
-  
-  document.getElementById("backToCommunities").addEventListener("click", () => {
-    document.getElementById("communities").style.display = "block";
-    document.getElementById("people").style.display = "none";
-  });
+
+// ----------------------------
+// 3) EXCLUIR RUA
+// ----------------------------
+async function excluirRua(id) {
+    if (!confirm("Excluir esta rua?")) return;
+    await deleteDoc(doc(db, "areas", id));
+    carregarRuas();
+}
+
+// ----------------------------
+// 4) CARREGAR RESPONSÁVEIS
+// ----------------------------
+// ----------------------------
+// 4) CARREGAR RESPONSÁVEIS (agora com EDITAR + EXCLUIR)
+// ----------------------------
+async function carregarResponsaveis() {
+    familyList.innerHTML = "";
+    peopleList.innerHTML = "";
+
+    console.log("📌 Carregando responsáveis da rua:", currentStreetId);
+
+    const snap = await getDocs(collection(db, `areas/${currentStreetId}/responsaveis`));
+
+    snap.forEach(item => {
+        const respId = item.id;
+        const nome = item.data().nome;
+
+        const li = document.createElement("li");
+        li.classList.add("list-group-item", "d-flex", "justify-content-between", "align-items-center");
+        li.style.cursor = "pointer";
+
+        li.innerHTML = `
+            <span>${nome}</span>
+            <div>
+                <button class="btn btn-warning btn-sm me-2 btn-editar">
+                    <i class="bi bi-pencil"></i>
+                </button>
+                <button class="btn btn-danger btn-sm btn-excluir">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+        `;
+
+        // 👉 Clicar no item abre a família
+        li.addEventListener("click", () => {
+            currentResponsavelId = respId;
+            selectedFamilyName.textContent = nome;
+            abrirPessoas();
+            carregarFamilia();
+        });
+
+        // 🟡 BOTÃO EDITAR
+        li.querySelector(".btn-editar").addEventListener("click", (e) => {
+            e.stopPropagation();
+            editarResponsavel(respId, nome);
+        });
+
+        // 🔴 BOTÃO EXCLUIR
+        li.querySelector(".btn-excluir").addEventListener("click", (e) => {
+            e.stopPropagation();
+            excluirResponsavel(respId);
+        });
+
+        familyList.appendChild(li);
+    });
 }
 
 
-async function editField(personId, communityId, fieldName, fieldValue) {
-  const newValue = prompt(`Editar ${fieldName}:`, fieldValue);
+// ----------------------------
+// 5) ADICIONAR RESPONSÁVEL
+// ----------------------------
+btnAddFamily.addEventListener("click", async () => {
+    const nome = prompt("Nome do responsável:");
+    if (!nome) return;
 
-  if (newValue !== null && newValue !== fieldValue && newValue.trim() !== "") {
-    try {
-      // Cria a referência para o documento de pessoa
-      const personRef = doc(db, "communities", communityId, "people", personId);
-      
-      // Atualiza o campo no Firestore
-      await updateDoc(personRef, {
-        [fieldName]: newValue
-      });
+    await addDoc(collection(db, `areas/${currentStreetId}/responsaveis`), {
+        nome
+    });
 
-      alert(`${fieldName} atualizado com sucesso!`);
-      listPeople(communityId); // Recarrega a lista de pessoas para refletir a mudança
-    } catch (e) {
-      console.error("Erro ao atualizar campo: ", e);
-      alert("Erro ao atualizar campo. Tente novamente.");
-    }
-  } else {
-    alert("Nenhuma alteração feita ou valor inválido.");
-  }
+    carregarResponsaveis();
+});
+
+// ----------------------------
+// EDITAR RESPONSÁVEL
+// ----------------------------
+async function editarResponsavel(id, nomeAtual) {
+    const novoNome = prompt("Editar nome do responsável:", nomeAtual);
+    if (!novoNome) return;
+
+    await updateDoc(doc(db, `areas/${currentStreetId}/responsaveis/${id}`), {
+        nome: novoNome
+    });
+
+    carregarResponsaveis();
 }
 
 
+// ----------------------------
+// 6) EXCLUIR RESPONSÁVEL
+// ----------------------------
+async function excluirResponsavel(id) {
+    if (!confirm("Excluir este responsável?")) return;
+    await deleteDoc(doc(db, `areas/${currentStreetId}/responsaveis/${id}`));
+    carregarResponsaveis();
+}
 
+// ----------------------------
+// 7) CARREGAR PESSOAS (APENAS Nome, CPF e CNS)
+// ----------------------------
+async function carregarFamilia() {
+    peopleList.innerHTML = "";
+
+    const snap = await getDocs(collection(
+        db,
+        `areas/${currentStreetId}/responsaveis/${currentResponsavelId}/familia`
+    ));
+
+    snap.forEach(item => {
+        const pessoa = item.data();
+        const pessoaId = item.id;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td>${pessoa.nome || ""}</td>
+            <td>${pessoa.cpf || ""}</td>
+            <td>${pessoa.cns || ""}</td>
+
+            <td class="text-end">
+                <button class="btn btn-warning btn-sm me-2 btn-editar">
+                    <i class="bi bi-pencil"></i>
+                </button>
+                <button class="btn btn-danger btn-sm btn-excluir">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </td>
+        `;
+
+        // 🟡 EDITAR
+        tr.querySelector(".btn-editar").addEventListener("click", () => {
+            editarPessoa(pessoaId, pessoa);
+        });
+
+        // 🔴 EXCLUIR
+        tr.querySelector(".btn-excluir").addEventListener("click", () => {
+            excluirPessoa(pessoaId);
+        });
+
+        peopleList.appendChild(tr);
+    });
+}
+
+
+// ----------------------------
+// 8) ADICIONAR PESSOA (Nome, CPF, CNS)
+// ----------------------------
+btnAddPerson.addEventListener("click", async () => {
+    const nome = prompt("Nome da pessoa:");
+    if (!nome) return;
+
+    const cpf = prompt("CPF da pessoa:");
+    const cns = prompt("CNS da pessoa:");
+
+    await addDoc(collection(
+        db,
+        `areas/${currentStreetId}/responsaveis/${currentResponsavelId}/familia`
+    ), {
+        nome,
+        cpf,
+        cns
+    });
+
+    carregarFamilia();
+});
+
+
+// ----------------------------
+// EDITAR PESSOA
+// ----------------------------
+async function editarPessoa(id, pessoaAtual) {
+    const nome = prompt("Editar nome:", pessoaAtual.nome);
+    if (!nome) return;
+
+    const cpf = prompt("Editar CPF:", pessoaAtual.cpf || "");
+    const cns = prompt("Editar CNS:", pessoaAtual.cns || "");
+
+    await updateDoc(doc(
+        db,
+        `areas/${currentStreetId}/responsaveis/${currentResponsavelId}/familia/${id}`
+    ), {
+        nome,
+        cpf,
+        cns
+    });
+
+    carregarFamilia();
+}
+
+// ----------------------------
+// 9) EXCLUIR PESSOA
+// ----------------------------
+async function excluirPessoa(id) {
+    if (!confirm("Excluir?")) return;
+
+    await deleteDoc(doc(
+        db,
+        `areas/${currentStreetId}/responsaveis/${currentResponsavelId}/familia/${id}`
+    ));
+
+    carregarFamilia();
+}
+
+// ----------------------------
+// CONTROLE DE TELAS
+// ----------------------------
+function abrirResponsaveis() {
+    sectionCommunities.style.display = "none";
+    sectionFamilies.style.display = "block";
+    sectionPeople.style.display = "none";
+}
+
+function abrirPessoas() {
+    sectionCommunities.style.display = "none";
+    sectionFamilies.style.display = "none";
+    sectionPeople.style.display = "block";
+}
+
+document.getElementById("backToCommunities").addEventListener("click", () => {
+    sectionCommunities.style.display = "block";
+    sectionFamilies.style.display = "none";
+});
+
+document.getElementById("backToFamilies").addEventListener("click", () => {
+    sectionFamilies.style.display = "block";
+    sectionPeople.style.display = "none";
+});
